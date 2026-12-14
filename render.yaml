@@ -12,7 +12,7 @@ services:
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
       - key: CSRF_TRUSTED_ORIGINS
-        value: "https://ledgerflow.onrender.com"
+        value: "https://ledgerflow-l7yv.onrender.com"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

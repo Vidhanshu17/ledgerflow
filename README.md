@@ -1,14 +1,14 @@
-# LedgerFlow — Usage-Based SaaS Billing & Double-Entry Ledger Engine
+# LedgerFlow â€” Usage-Based SaaS Billing & Double-Entry Ledger Engine
 
 ![CI](https://github.com/Vidhanshu17/ledgerflow/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
-**Live Demo Console:** `https://<your-render-url>.onrender.com/console/` *(Free-tier cold start takes ~30s on first load)*
-**Interactive OpenAPI Docs:** `https://<your-render-url>.onrender.com/api/docs/`
+**Live Demo Console:** `https://ledgerflow-l7yv.onrender.com/console/` *(Free-tier cold start takes ~30s on first load)*
+**Interactive OpenAPI Docs:** `https://ledgerflow-l7yv.onrender.com/api/docs/`
 
-LedgerFlow is a multi-tenant SaaS metering, graduated pricing, and double-entry accounting engine built with **Django 5.2 LTS, Django REST Framework, PostgreSQL 16, Celery/Redis, HTMX, and Tailwind CSS**. Every financial event—prepaid credit grants, metered usage charges, invoice finalization, payment capture, and credit note reversals—is backed by ACID transactions, row-level locking, and an append-only ledger with zero mutable balance columns.
+LedgerFlow is a multi-tenant SaaS metering, graduated pricing, and double-entry accounting engine built with **Django 5.2 LTS, Django REST Framework, PostgreSQL 16, Celery/Redis, HTMX, and Tailwind CSS**. Every financial eventâ€”prepaid credit grants, metered usage charges, invoice finalization, payment capture, and credit note reversalsâ€”is backed by ACID transactions, row-level locking, and an append-only ledger with zero mutable balance columns.
 
 ---
 
@@ -37,7 +37,7 @@ LedgerFlow is a multi-tenant SaaS metering, graduated pricing, and double-entry 
 
 ## Core Engineering Primitives
 
-* **Immutable Double-Entry Ledger (`apps/ledger`):** `JournalEntry` and `LedgerLine` block instance `.save()`/`.delete()` and bulk QuerySet mutations. Account balances are derived live in a single PostgreSQL `Sum` aggregation query—never stored in a mutable `balance` column. Corrections post equal-and-opposite reversing entries.
+* **Immutable Double-Entry Ledger (`apps/ledger`):** `JournalEntry` and `LedgerLine` block instance `.save()`/`.delete()` and bulk QuerySet mutations. Account balances are derived live in a single PostgreSQL `Sum` aggregation queryâ€”never stored in a mutable `balance` column. Corrections post equal-and-opposite reversing entries.
 * **Idempotent Usage Metering (`apps/metering`):** Enforces `UniqueConstraint(organization, idempotency_key)` with deterministic SHA-256 payload fingerprinting. Identical retries return `200 OK` (`X-Idempotent-Replay: true`) without inserting duplicate rows; reused keys with altered payloads fail with `409 Conflict`.
 * **Graduated Pricing & Locked FIFO Credits (`apps/billing`):** Pure Decimal-precision tiered slab rater paired with `select_for_update()` row-locked credit consumption (earliest `expires_at` burned first) and PostgreSQL `CheckConstraint` preventing negative credit balances.
 * **Automated Retries & Worker Concurrency:** Celery tasks process simulated gateway timeouts with exponential backoff (`2^attempt` seconds) and claim due subscriptions via `select_for_update(skip_locked=True)` so parallel workers never double-bill.
@@ -53,7 +53,7 @@ LedgerFlow is a multi-tenant SaaS metering, graduated pricing, and double-entry 
 * **10-thread concurrent FIFO credit burn:** 10 parallel threads competing for $5.00 each against a $20.00 grant burn exactly $20.00 with `$0.00` remaining and `$0.00` ledger drift.
 * **Constant-query N+1 guards:** `GET /api/v1/billing/invoices/` executes the exact same SQL query count for 2 invoices and 8 invoices via `select_related` + `prefetch_related` and cursor pagination.
 
-### Local Load Test (Locust — 20 concurrent users, 30s sustained)
+### Local Load Test (Locust â€” 20 concurrent users, 30s sustained)
 
 | Endpoint | Requests | Failures | Median | p95 | Throughput |
 |---|---:|---:|---:|---:|---:|
