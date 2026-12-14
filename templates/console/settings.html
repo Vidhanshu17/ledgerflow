@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load money_tags %}
+
+{% block title %}Plans & API Keys{% endblock %}
+{% block breadcrumb %}Plans & API Keys{% endblock %}
+
+{% block content %}
+<div>
+  <h1 class="text-xl font-semibold tracking-tight text-zinc-900">Plans &amp; API Keys</h1>
+  <p class="text-xs text-stone-500 mt-1">Keys are hashed with SHA-256 on creation. Plaintext credentials are shown once and never stored.</p>
+</div>
+
+{% if fresh_key %}
+  <div class="p-4 rounded-md bg-amber-50 border border-amber-300 space-y-1.5">
+    <div class="text-xs font-semibold text-amber-950">Copy your new API key now — it will not be shown again</div>
+    <div class="mono text-xs font-medium text-zinc-950 bg-white px-3 py-2 rounded border border-amber-200 select-all">{{ fresh_key }}</div>
+  </div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <section class="surface-card p-5">
+    <h2 class="text-sm font-semibold text-zinc-900">Active Plan</h2>
+    {% if subscription %}
+      <div class="mt-1.5 text-xs text-stone-600">
+        <span class="font-semibold text-zinc-900">{{ subscription.plan.name }}</span>
+        (<span class="mono">{{ subscription.plan.code }}</span>)
+        &middot; Base fee <span class="mono font-semibold text-zinc-900">{{ subscription.plan.base_fee_cents|cents }}</span>/mo
+      </div>
+      <table class="w-full text-xs mt-4">
+        <thead class="text-stone-500 hairline-b">
+          <tr>
+            <th class="py-2 text-left font-medium">Slab</th>
+            <th class="py-2 text-right font-medium">Upper Bound</th>
+            <th class="py-2 text-right font-medium">Unit Price</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#ece9e1] mono tabular-nums">
+          {% for tier in subscription.plan.tiers.all %}
+            <tr>
+              <td class="py-2.5 text-zinc-900">Tier {{ tier.tier_order }}</td>
+              <td class="py-2.5 text-right text-stone-700">{% if tier.up_to_units %}{{ tier.up_to_units }}{% else %}Unlimited{% endif %}</td>
+              <td class="py-2.5 text-right text-zinc-900">{{ tier.unit_price_cents }}c</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </section>
+
+  <section class="surface-card p-5 space-y-4">
+    <h2 class="text-sm font-semibold text-zinc-900">API Credentials</h2>
+    <form method="post" action="{% url 'console-create-key' %}" class="flex gap-2">
+      {% csrf_token %}
+      <input name="name" type="text" placeholder="Key label (e.g. Production Ingestion)" required
+             class="flex-1 px-3 py-1.5 text-xs rounded-md border border-[#d4d0c5] bg-white" />
+      <button type="submit" class="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer">
+        Generate key
+      </button>
+    </form>
+
+    <div class="divide-y divide-[#ece9e1] text-xs">
+      {% for key in api_keys %}
+        <div class="py-2.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-medium text-zinc-900">{{ key.name }}</div>
+            <div class="mono text-[11px] text-stone-500">{{ key.prefix }}••••••••</div>
+          </div>
+          {% if key.revoked_at %}
+            <span class="text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-500">Revoked</span>
+          {% else %}
+            <form method="post" action="{% url 'console-revoke-key' key.id %}">
+              {% csrf_token %}
+              <button type="submit" class="text-xs text-rose-700 hover:underline cursor-pointer">Revoke</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

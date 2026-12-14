@@ -1,0 +1,88 @@
+{% load money_tags %}
+<div class="divide-y divide-[#ece9e1]">
+  {% for inv in invoices %}
+    <div class="p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="mono text-sm font-semibold text-zinc-900">{{ inv.invoice_number }}</span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium border {% if inv.status == 'PAID' %}bg-emerald-50/70 border-emerald-200 text-emerald-800{% elif inv.status == 'VOID' %}bg-stone-100 border-stone-200 text-stone-600{% else %}bg-amber-50 border-amber-200 text-amber-900{% endif %}">
+            {{ inv.status|title }}
+          </span>
+          <span class="px-2 py-0.5 rounded text-[11px] font-medium border {% if inv.payment_status == 'PAID' %}bg-emerald-50/50 border-emerald-200 text-emerald-800{% elif inv.payment_status == 'RETRYING' %}bg-blue-50 border-blue-200 text-blue-800 animate-pulse{% elif inv.payment_status == 'FAILED' %}bg-rose-50 border-rose-200 text-rose-800{% else %}bg-stone-50 border-stone-200 text-stone-600{% endif %}">
+            Payment: {{ inv.payment_status|title }}
+          </span>
+          {% if inv.credit_note_entry_id %}
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-stone-100 border border-stone-300 text-stone-700">Credit note posted</span>
+          {% endif %}
+        </div>
+
+        <div class="flex items-center gap-4 text-xs mono tabular-nums">
+          <span class="text-stone-500">Subtotal {{ inv.subtotal_cents|cents }}</span>
+          <span class="{% if inv.credits_applied_cents > 0 %}text-emerald-800{% else %}text-stone-400{% endif %}">
+            Credits {% if inv.credits_applied_cents > 0 %}-{{ inv.credits_applied_cents|cents }}{% else %}$0.00{% endif %}
+          </span>
+          <span class="font-semibold text-zinc-900">Due {{ inv.total_due_cents|cents }}</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[#faf9f6] rounded-md p-3 border border-[#e3e0d8]">
+          <div class="text-[11px] font-medium text-stone-500 mb-2">Line items</div>
+          <div class="space-y-1 text-xs">
+            {% for item in inv.line_items.all %}
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-stone-700 truncate">{{ item.description }} ({{ item.quantity }})</span>
+                <span class="mono tabular-nums font-medium text-zinc-900">{{ item.amount_cents|cents }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="bg-[#faf9f6] rounded-md p-3 border border-[#e3e0d8]">
+          <div class="text-[11px] font-medium text-stone-500 mb-2">Payment attempts</div>
+          {% if inv.payment_attempts.all %}
+            <div class="space-y-1.5 text-xs mono">
+              {% for att in inv.payment_attempts.all %}
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-zinc-800">#{{ att.attempt_number }} {{ att.simulate_mode }} &rarr; {{ att.status }}</span>
+                  <span class="text-stone-500">{{ att.gateway_reference }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-xs text-stone-500">No gateway charge attempts recorded.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if inv.status == 'FINALIZED' %}
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          {% if inv.total_due_cents > 0 %}
+            <form method="post" action="{% url 'console-charge-invoice' inv.id %}" class="inline-flex items-center gap-2">
+              {% csrf_token %}
+              <select name="simulate_mode" class="text-xs rounded-md border border-[#d4d0c5] px-2.5 py-1 bg-white">
+                <option value="SUCCESS">Success</option>
+                <option value="TIMEOUT">Timeout &rarr; Auto-retry</option>
+                <option value="FAIL">Hard decline</option>
+              </select>
+              <button type="submit" class="text-xs font-medium px-3 py-1 rounded-md bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer">
+                Retry charge
+              </button>
+            </form>
+          {% endif %}
+
+          {% if not inv.credit_note_entry_id %}
+            <form method="post" action="{% url 'console-credit-note' inv.id %}">
+              {% csrf_token %}
+              <button type="submit" class="text-xs font-medium px-3 py-1 rounded-md border border-rose-200 text-rose-800 hover:bg-rose-50 cursor-pointer">
+                Issue credit note
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="p-8 text-center text-xs text-stone-500">No invoices yet. Close a billing cycle above to generate one.</div>
+  {% endfor %}
+</div>

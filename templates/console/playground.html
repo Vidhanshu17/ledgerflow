@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static money_tags %}
+
+{% block title %}Idempotency Lab{% endblock %}
+{% block breadcrumb %}Idempotency Lab{% endblock %}
+
+{% block content %}
+<div>
+  <h1 class="text-xl font-semibold tracking-tight text-zinc-900">Idempotency &amp; Concurrency Lab</h1>
+  <p class="text-xs text-stone-500 mt-1">
+    Send live requests against <span class="mono text-stone-700">POST /api/v1/usage-events/</span> to verify duplicate suppression and payload conflict guards.
+  </p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5"
+     id="playgroundRoot"
+     data-api-key="{{ console_api_key }}"
+     data-default-metric="{{ default_metric }}">
+
+  <!-- Controls -->
+  <div class="lg:col-span-5 space-y-5">
+    <div class="surface-card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-zinc-900">Manual Event Dispatch</h2>
+        <button type="button" id="btnGenKey" class="text-xs text-stone-500 hover:text-zinc-900 underline underline-offset-2 cursor-pointer">
+          Rotate key
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Metric</label>
+          <input id="inputMetric" type="text" value="{{ default_metric }}"
+                 class="w-full px-3 py-1.5 text-xs mono rounded-md border border-[#d4d0c5] bg-white focus:outline-none focus:border-zinc-900" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Quantity</label>
+          <input id="inputQty" type="number" min="1" value="120"
+                 class="w-full px-3 py-1.5 text-xs mono tabular-nums rounded-md border border-[#d4d0c5] bg-white focus:outline-none focus:border-zinc-900" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-stone-500 mb-1">Idempotency-Key</label>
+        <input id="inputIdemKey" type="text"
+               class="w-full px-3 py-1.5 text-xs mono rounded-md border border-[#d4d0c5] bg-white focus:outline-none focus:border-zinc-900" />
+      </div>
+
+      <button type="button" id="btnSendSingle"
+              class="w-full py-2 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition cursor-pointer">
+        Send event
+      </button>
+    </div>
+
+    <div class="surface-card p-5 space-y-2.5">
+      <div>
+        <h2 class="text-sm font-semibold text-zinc-900">Race Condition Scenarios</h2>
+        <p class="text-xs text-stone-500 mt-0.5">Fires parallel browser requests straight to PostgreSQL.</p>
+      </div>
+
+      <button type="button" id="btnBlast25"
+              class="w-full text-left p-3 rounded-md border border-[#e3e0d8] bg-[#faf9f6] hover:bg-white hover:border-zinc-400 transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-xs text-zinc-900">25x parallel duplicate retries</span>
+          <span class="mono text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">1x 201 · 24x 200</span>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-1">Same Idempotency-Key across 25 concurrent requests.</p>
+      </button>
+
+      <button type="button" id="btnConflict409"
+              class="w-full text-left p-3 rounded-md border border-[#e3e0d8] bg-[#faf9f6] hover:bg-white hover:border-zinc-400 transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-xs text-zinc-900">Mutated payload reuse</span>
+          <span class="mono text-[10px] text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">409 Conflict</span>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-1">Reuses current key with quantity +500 to verify SHA-256 guard.</p>
+      </button>
+
+      <button type="button" id="btnBurst15"
+              class="w-full text-left p-3 rounded-md border border-[#e3e0d8] bg-[#faf9f6] hover:bg-white hover:border-zinc-400 transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-xs text-zinc-900">15x unique traffic burst</span>
+          <span class="mono text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-1.5 py-0.5 rounded">+375 units</span>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-1">Pushes current cycle volume across graduated pricing tiers.</p>
+      </button>
+    </div>
+  </div>
+
+  <!-- Inspector -->
+  <div class="lg:col-span-7 surface-card overflow-hidden flex flex-col">
+    <div class="px-5 py-3.5 hairline-b bg-[#faf9f6] flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-semibold text-zinc-900">HTTP Response Inspector</h2>
+        <p class="text-xs text-stone-500">Live status breakdown and payload trace</p>
+      </div>
+      <button type="button" id="btnClearLog" class="text-xs text-stone-500 hover:text-zinc-900 cursor-pointer">Clear</button>
+    </div>
+
+    <div id="stressSummary" class="grid grid-cols-4 divide-x divide-[#e3e0d8] hairline-b mono text-center">
+      <div class="py-3">
+        <div class="text-[10px] text-stone-500 uppercase">201 Created</div>
+        <div id="stat201" class="text-base font-semibold text-emerald-700 tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="py-3">
+        <div class="text-[10px] text-stone-500 uppercase">200 Replay</div>
+        <div id="stat200" class="text-base font-semibold text-blue-700 tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="py-3">
+        <div class="text-[10px] text-stone-500 uppercase">409 Conflict</div>
+        <div id="stat409" class="text-base font-semibold text-amber-700 tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="py-3">
+        <div class="text-[10px] text-stone-500 uppercase">Avg Latency</div>
+        <div id="statMs" class="text-base font-semibold text-zinc-900 tabular-nums mt-0.5">--</div>
+      </div>
+    </div>
+
+    <pre id="inspectorOutput" class="p-5 bg-[#18181b] text-stone-200 text-xs mono overflow-auto flex-1 min-h-[380px] max-h-[460px] whitespace-pre-wrap leading-relaxed">// Ready. Run a scenario on the left to inspect live responses.</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/playground.js' %}"></script>
+{% endblock %}

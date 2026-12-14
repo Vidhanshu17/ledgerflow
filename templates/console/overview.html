@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load static money_tags %}
+
+{% block title %}Overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-xl font-semibold tracking-tight text-zinc-900">Billing Overview</h1>
+    <p class="text-xs text-stone-500 mt-1">
+      {{ preview.plan_name }} &middot; Current cycle
+      <span class="mono text-stone-700">{{ subscription.current_period_start|date:"M j" }} – {{ subscription.current_period_end|date:"M j, Y" }}</span>
+    </p>
+  </div>
+  <div class="flex items-center gap-2">
+    <a href="{% url 'console-billing' %}" class="px-3 py-1.5 rounded-md bg-white border border-[#d4d0c5] text-zinc-800 text-xs font-medium hover:bg-stone-100 transition">
+      Close cycle
+    </a>
+    <a href="{% url 'console-playground' %}" class="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition">
+      Test event ingestion
+    </a>
+  </div>
+</div>
+
+<!-- Unified Hairline Metric Strip -->
+<section class="surface-card overflow-hidden">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e3e0d8]">
+    <div class="p-5">
+      <div class="text-xs font-medium text-stone-500">Projected net due</div>
+      <div class="mt-2 text-[26px] font-semibold mono tabular-nums tracking-tight text-zinc-900 leading-none">
+        {{ preview.projected_total_due_display }}
+      </div>
+      <div class="mt-2 text-xs text-stone-500">
+        Gross accrued <span class="mono text-stone-700">{{ preview.subtotal_display }}</span>
+      </div>
+    </div>
+
+    <div class="p-5">
+      <div class="text-xs font-medium text-stone-500">Available credits</div>
+      <div class="mt-2 text-[26px] font-semibold mono tabular-nums tracking-tight text-emerald-800 leading-none">
+        {{ preview.available_credits_display }}
+      </div>
+      <div class="mt-2 text-xs text-stone-500">Consumed earliest-expiry first</div>
+    </div>
+
+    <div class="p-5">
+      <div class="text-xs font-medium text-stone-500">Cycle volume</div>
+      <div class="mt-2 text-[26px] font-semibold mono tabular-nums tracking-tight text-zinc-900 leading-none">
+        {{ preview.total_units }}
+      </div>
+      <div class="mt-2 text-xs text-stone-500">
+        Metric <span class="mono text-stone-700">{{ preview.metric_code }}</span>
+      </div>
+    </div>
+
+    <div class="p-5">
+      <div class="text-xs font-medium text-stone-500">Journal entries</div>
+      <div class="mt-2 text-[26px] font-semibold mono tabular-nums tracking-tight text-zinc-900 leading-none">
+        {{ integrity.journal_entry_count }}
+      </div>
+      <div class="mt-2 text-xs text-stone-500">
+        Total volume <span class="mono text-stone-700">{{ integrity.total_debits_cents|cents }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Daily Volume Chart + Graduated Slab Ledger -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <div class="lg:col-span-7 surface-card p-5">
+    <div class="flex items-start justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-sm font-semibold text-zinc-900">Daily Metered Volume</h2>
+        <p class="text-xs text-stone-500 mt-0.5">Last 14 days &middot; aggregated from immutable usage events</p>
+      </div>
+      <span class="mono text-[11px] px-2 py-0.5 rounded bg-[#f6f5f1] border border-[#e3e0d8] text-stone-600">{{ preview.metric_code }}</span>
+    </div>
+    <div class="h-60">
+      <canvas id="dailyUsageChart"></canvas>
+    </div>
+  </div>
+
+  <div class="lg:col-span-5 surface-card flex flex-col justify-between">
+    <div class="p-5">
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-sm font-semibold text-zinc-900">Pricing Breakdown</h2>
+        <span class="text-xs text-stone-500">Graduated slabs</span>
+      </div>
+
+      <div class="mt-4 pt-3 hairline-t flex items-center justify-between text-xs">
+        <span class="text-stone-600">Platform base fee</span>
+        <span class="mono tabular-nums font-medium text-zinc-900">{{ preview.base_fee_cents|cents }}</span>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        {% for tier in usage_tiers %}
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-medium text-zinc-800">{{ tier.description }}</span>
+              <span class="mono tabular-nums font-semibold text-zinc-900">{{ tier.amount_display }}</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#efede7] rounded-full overflow-hidden">
+              <div class="h-full rounded-full {% if tier.tier_order == 1 %}bg-stone-400{% elif tier.tier_order == 2 %}bg-zinc-900{% else %}bg-blue-700{% endif %}"
+                   style="width: {{ tier.fill_pct }}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-stone-500 mt-1 mono tabular-nums">
+              <span>{{ tier.quantity }} / {{ tier.capacity_label }}</span>
+              <span>{{ tier.unit_price_cents }}c / unit</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 bg-[#faf9f6] hairline-t rounded-b-[7px] flex items-center justify-between text-xs">
+      <span class="font-medium text-stone-600">Current cycle subtotal</span>
+      <span class="mono tabular-nums text-sm font-semibold text-zinc-900">{{ preview.subtotal_display }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Invoices -->
+<section class="surface-card overflow-hidden">
+  <div class="px-5 py-3.5 hairline-b flex items-center justify-between">
+    <h2 class="text-sm font-semibold text-zinc-900">Recent Invoices</h2>
+    <a href="{% url 'console-billing' %}" class="text-xs font-medium text-stone-600 hover:text-zinc-900 transition">View all &rarr;</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs">
+      <thead class="bg-[#faf9f6] text-stone-500 hairline-b">
+        <tr>
+          <th class="px-5 py-2.5 text-left font-medium">Invoice</th>
+          <th class="px-5 py-2.5 text-left font-medium">Status</th>
+          <th class="px-5 py-2.5 text-right font-medium">Metered Units</th>
+          <th class="px-5 py-2.5 text-right font-medium">Subtotal</th>
+          <th class="px-5 py-2.5 text-right font-medium">Credits</th>
+          <th class="px-5 py-2.5 text-right font-medium">Net Due</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#ece9e1]">
+        {% for inv in recent_invoices %}
+          <tr class="hover:bg-[#faf9f6] transition">
+            <td class="px-5 py-3 mono font-medium text-zinc-900">{{ inv.invoice_number }}</td>
+            <td class="px-5 py-3">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium border {% if inv.status == 'PAID' %}bg-emerald-50/70 border-emerald-200 text-emerald-800{% elif inv.status == 'VOID' %}bg-stone-100 border-stone-200 text-stone-600{% else %}bg-amber-50 border-amber-200 text-amber-900{% endif %}">
+                <span class="h-1.5 w-1.5 rounded-full {% if inv.status == 'PAID' %}bg-emerald-600{% elif inv.status == 'VOID' %}bg-stone-400{% else %}bg-amber-500{% endif %}"></span>
+                {{ inv.status|title }}
+              </span>
+            </td>
+            <td class="px-5 py-3 text-right mono tabular-nums text-stone-700">{{ inv.total_usage_units }}</td>
+            <td class="px-5 py-3 text-right mono tabular-nums text-stone-700">{{ inv.subtotal_cents|cents }}</td>
+            <td class="px-5 py-3 text-right mono tabular-nums {% if inv.credits_applied_cents > 0 %}text-emerald-800{% else %}text-stone-400{% endif %}">
+              {% if inv.credits_applied_cents > 0 %}-{{ inv.credits_applied_cents|cents }}{% else %}$0.00{% endif %}
+            </td>
+            <td class="px-5 py-3 text-right mono tabular-nums font-semibold text-zinc-900">{{ inv.total_due_cents|cents }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="px-5 py-8 text-center text-stone-500">No invoices generated yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ daily_series|json_script:"daily-series-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

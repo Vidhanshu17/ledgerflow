@@ -1,0 +1,10 @@
+{% load money_tags %}
+<div class="rounded-md border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs {% if report.is_balanced %}bg-emerald-50/80 border-emerald-200 text-emerald-950{% else %}bg-rose-50 border-rose-200 text-rose-950{% endif %}">
+  <div class="flex items-center gap-2 font-medium">
+    <span>{% if report.is_balanced %}Reconciliation passed{% else %}Ledger drift detected{% endif %}</span>
+    <span class="mono opacity-75">
+      {{ report.journal_entry_count }} entries &middot; Debits {{ report.total_debits_cents|cents }} &middot; Credits {{ report.total_credits_cents|cents }} &middot; Drift {{ report.drift_cents|cents }}
+    </span>
+  </div>
+  <span class="mono opacity-70">{{ checked_at|date:"H:i:s" }} UTC</span>
+</div>

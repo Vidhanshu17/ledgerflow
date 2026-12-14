@@ -1,0 +1,70 @@
+:root {
+  --bg-canvas: #f6f5f1;
+  --bg-rail: #efede7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #faf9f6;
+  --border-hairline: #e3e0d8;
+  --border-strong: #d4d0c5;
+  --ink-primary: #18181b;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+  --accent-pine: #166534;
+  --accent-cobalt: #1d4ed8;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.011em;
+}
+
+.mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+}
+
+.rail-bg {
+  background-color: var(--bg-rail);
+  border-right: 1px solid var(--border-hairline);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.hairline-t {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.nav-item {
+  color: #52525b;
+  border-radius: 6px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.nav-item:hover {
+  background-color: rgba(24, 24, 27, 0.05);
+  color: #18181b;
+}
+
+.nav-item-active {
+  background-color: #ffffff;
+  color: #18181b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06), inset 0 0 0 1px #e3e0d8;
+}
+
+[x-cloak] {
+  display: none !important;
+}
